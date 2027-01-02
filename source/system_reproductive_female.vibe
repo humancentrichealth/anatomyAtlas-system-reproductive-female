@@ -1,2 +1,173 @@
-// Two-Tier AREF/INST System Assembly for Female Reproductive System (Ovaries, Fallopian Tubes, Uterus, Cervix, Pelvic Ligaments)
-// Constituents: see humancentrichealth-catalog.json
+// =============================================================================
+// Female Reproductive System (Ovaries, Fallopian Tubes, Uterus, Cervix, Pelvic Ligaments)
+// Package: anatomyAtlas-system-reproductive-female (urn:humancentrichealth:anatomy:system:reproductive-female)
+// Two-Tier AREF/IOVR/INST Constituency, Cavity SDF & Radial Depth d in [0, 1],
+// Q42EMF64 v4 Biophysical Wave-Matter Binding & Physiological State Evaluation.
+// Copyright (c) 2026 Timothy Charles Holborn — Licensed under CC BY-NC-ND 4.0
+// =============================================================================
+
+import "vibe:0.1/math" as math;
+requires [capability("capability.invoke")];
+
+pure fn clamp(x: f64, lo: f64, hi: f64) -> f64 {
+    if x < lo { return lo; }
+    if x > hi { return hi; }
+    return x;
+}
+
+let SYSTEM_METADATA = {
+    id: "urn:humancentrichealth:anatomy:system:reproductive-female",
+    slug: "system-reproductive-female",
+    title: "Female Reproductive System (Ovaries, Fallopian Tubes, Uterus, Cervix, Pelvic Ligaments)",
+    cavity_id: "gynecoid_true_pelvic_peritoneal_vesicouterine_and_rectouterine_pouches",
+    suspended_by_id: "broad_cardinal_uterosacral_round_and_suspensory_ovarian_ligaments",
+    radial_depth_band: [0.14, 0.68],
+    clinical_release_gate: "held-pending-qualified-review",
+    sanctuary_custody_only: true
+};
+
+let AREF_CONSTITUENT_REGISTRY = [
+    { repo: "anatomyAtlas-repro-female", aref_uri: "qualia://humancentrichealth/anatomyAtlas-repro-female/dist/anatomyAtlas-repro-female.10d", constituency: "AREF_INST" },
+    { repo: "anatomyAtlas-uterus", aref_uri: "qualia://humancentrichealth/anatomyAtlas-uterus/dist/anatomyAtlas-uterus.10d", constituency: "AREF_INST" },
+    { repo: "anatomyAtlas-ovary-left", aref_uri: "qualia://humancentrichealth/anatomyAtlas-ovary-left/dist/anatomyAtlas-ovary-left.10d", constituency: "AREF_INST" },
+    { repo: "anatomyAtlas-ovary-right", aref_uri: "qualia://humancentrichealth/anatomyAtlas-ovary-right/dist/anatomyAtlas-ovary-right.10d", constituency: "AREF_INST" }
+];
+
+// Verify cavity SDF containment (phi_cavity <= -epsilon) & intrinsic radial tissue depth d in [0, 1].
+pure fn evaluate_cavity_containment_and_radial_depth(
+    phi_cavity_m: f64,
+    epsilon_m: f64,
+    radial_depth_d: f64,
+    serous_tether_bound: bool
+) -> Record {
+    let safe_eps = math.max(0.0001, epsilon_m);
+    let contained = phi_cavity_m <= (0.0 - safe_eps) && serous_tether_bound;
+    let d_clamped = clamp(radial_depth_d, 0.0, 1.0);
+    let lamina = if d_clamped <= 0.08 {
+        "periosteum_capsule"
+    } else if d_clamped <= 0.58 {
+        "parenchyma_and_muscularis"
+    } else if d_clamped <= 0.92 {
+        "submucosa_and_subcutis_fascia"
+    } else {
+        "dermis_epidermis"
+    };
+    let in_system_band = d_clamped >= 0.14 && d_clamped <= 0.68;
+    return {
+        system_iri: "urn:humancentrichealth:anatomy:system:reproductive-female",
+        cavity_id: "gynecoid_true_pelvic_peritoneal_vesicouterine_and_rectouterine_pouches",
+        suspended_by_id: "broad_cardinal_uterosacral_round_and_suspensory_ovarian_ligaments",
+        sdf_contained: contained,
+        phi_cavity_m: phi_cavity_m,
+        radial_depth_d: d_clamped,
+        histological_lamina: lamina,
+        in_nominal_system_band: in_system_band
+    };
+}
+
+pure fn evaluate_pelvic_suspension_and_cycle_state(
+    cycle_day: f64,
+    endometrial_stripe_mm: f64,
+    cardinal_uterosacral_tension_n: f64
+) -> Record {
+    let day = clamp(cycle_day, 1.0, 28.0);
+    let phase = if day < 6.0 { "menstrual" } else if day < 14.5 { "proliferative_follicular" } else { "secretory_luteal" };
+    return {
+        cycle_day: day,
+        physiological_phase: phase,
+        endometrial_thickness_mm: clamp(endometrial_stripe_mm, 1.5, 16.0),
+        ligamentous_support_intact: cardinal_uterosacral_tension_n >= 4.0
+    };
+}
+let sample_physiology = evaluate_pelvic_suspension_and_cycle_state(18.0, 9.8, 12.5);
+
+let sample_containment = evaluate_cavity_containment_and_radial_depth(-0.0045, 0.001, 0.410, true);
+
+// Constructive registered system reference envelope (closed multi-point cross-section loft)
+let sys_envelope_loft = capability.invoke("hypermedia.manifold.loft", {
+    sections: [
+        [[0.0540, 0.8500, 0.0200], [0.0499, 0.8500, 0.0332], [0.0382, 0.8500, 0.0444], [0.0207, 0.8500, 0.0519], [0.0000, 0.8500, 0.0546], [-0.0207, 0.8500, 0.0519], [-0.0382, 0.8500, 0.0444], [-0.0499, 0.8500, 0.0332], [-0.0540, 0.8500, 0.0200], [-0.0499, 0.8500, 0.0068], [-0.0382, 0.8500, -0.0044], [-0.0207, 0.8500, -0.0119], [-0.0000, 0.8500, -0.0146], [0.0207, 0.8500, -0.0119], [0.0382, 0.8500, -0.0044], [0.0499, 0.8500, 0.0068]],
+        [[0.0750, 0.9100, 0.0200], [0.0693, 0.9100, 0.0384], [0.0530, 0.9100, 0.0539], [0.0287, 0.9100, 0.0643], [0.0000, 0.9100, 0.0680], [-0.0287, 0.9100, 0.0643], [-0.0530, 0.9100, 0.0539], [-0.0693, 0.9100, 0.0384], [-0.0750, 0.9100, 0.0200], [-0.0693, 0.9100, 0.0016], [-0.0530, 0.9100, -0.0139], [-0.0287, 0.9100, -0.0243], [-0.0000, 0.9100, -0.0280], [0.0287, 0.9100, -0.0243], [0.0530, 0.9100, -0.0139], [0.0693, 0.9100, 0.0016]],
+        [[0.0585, 0.9700, 0.0200], [0.0540, 0.9700, 0.0343], [0.0414, 0.9700, 0.0465], [0.0224, 0.9700, 0.0546], [0.0000, 0.9700, 0.0574], [-0.0224, 0.9700, 0.0546], [-0.0414, 0.9700, 0.0465], [-0.0540, 0.9700, 0.0343], [-0.0585, 0.9700, 0.0200], [-0.0540, 0.9700, 0.0057], [-0.0414, 0.9700, -0.0065], [-0.0224, 0.9700, -0.0146], [-0.0000, 0.9700, -0.0174], [0.0224, 0.9700, -0.0146], [0.0414, 0.9700, -0.0065], [0.0540, 0.9700, 0.0057]]
+    ],
+    interpolation: "cubic",
+    caps: true
+});
+
+let sys_assembly = capability.invoke("hypermedia.manifold.sweep_assembly_profile", {
+    title: "Female Reproductive System (Ovaries, Fallopian Tubes, Uterus, Cervix, Pelvic Ligaments)",
+    parts: [
+        {
+            key: "system-reproductive-female_reference_envelope",
+            mesh: sys_envelope_loft,
+            semantic_id: "urn:humancentrichealth:anatomy:system:reproductive-female#reference-envelope",
+            color: [0.72, 0.42, 0.40, 1.0],
+            roughness: 0.46,
+            metallic: 0.02,
+            shading: "smooth"
+        }
+    ]
+});
+
+let sys_10d = capability.invoke("hypermedia.manifold.compile_10d_pbr", {
+    mesh: sys_assembly.mesh,
+    entity_iri: "urn:humancentrichealth:anatomy:system:reproductive-female",
+    topology: true,
+    spatial_index: true
+});
+
+let sys_emf = capability.invoke("hypermedia.electromagnetics.compile_emf", {
+    origin: [-0.1125, 0.8100, -0.0520],
+    voxel_size: 0.05,
+    grid_dims: [2, 2, 2],
+    epoch_s: 1700000000.0,
+    constitutive: {
+        epsilon_r: 61.10,
+        mu_r: 1.0,
+        conductivity_s_per_m: 0.980,
+        model: "Gabriel-Gabriel-4-Cole-Cole",
+        label: "uterine_myometrium_endometrium_fallopian_fimbriae_and_ovarian_cortex"
+    },
+    dipoles: [
+        {
+            position: [0.0000, 0.9100, 0.0200],
+            current_dipole_moment_a_m: [0.0006, -0.0009, 0.0004],
+            carrier_hz: 0.040,
+            potential_v: 0.000220,
+            label: "uterotubal_myometrial_pacemaker_dipole"
+        }
+    ],
+    sources: [
+        { position: [0.0000, 0.9500, 0.0700], e_amplitude: [0.46, 0.10, 0.05], wavelength_nm: 455.0, phase: 0.0, stokes: [0.14, 0.03, 0.01] },
+        { position: [0.0000, 0.8700, 0.0700], e_amplitude: [0.42, 0.09, 0.04], wavelength_nm: 542.0, phase: 0.25, stokes: [0.12, 0.02, 0.01] },
+        { position: [0.0400, 0.9100, 0.0600], e_amplitude: [0.80, 0.11, 0.06], wavelength_nm: 810.0, phase: 0.50, stokes: [0.09, 0.01, 0.0] },
+        { position: [-0.0400, 0.9100, 0.0600], e_amplitude: [0.58, 0.08, 0.04], wavelength_nm: 1450.0, phase: 0.75, stokes: [0.05, 0.0, 0.0] }
+    ]
+});
+
+let sys_emf_ver = capability.invoke("hypermedia.electromagnetics.verify_emf", { emf: sys_emf });
+
+let sys_memf = capability.invoke("hypermedia.surface.bind_emf_material_10d", {
+    material_id: 1,
+    emf_digest_blake3: sys_emf_ver.index_digest_blake3,
+    validity_mask: 31,
+    epistemic_class: "BIOPHYSICAL_PROSPECT",
+    default_standpoint: "HumanPhotopicD65"
+});
+
+let sys_m64 = capability.invoke("hypermedia.geodesy.compile_m64", {
+    origin_lat_lon: [0.0, 0.0],
+    base_elevation_m: 0.0,
+    grid_side: 16,
+    record_mode: "strata",
+    strokes: [{ op: "smooth", x: 8.0, y: 8.0, radius: 5.0, strength: 0.12, falloff: "gaussian" }]
+});
+
+let mut asset = {
+    files: [
+        { key: "system-reproductive-female.10d", resource: sys_10d },
+        { key: "system-reproductive-female-v4.emf", resource: sys_emf },
+        { key: "system-reproductive-female.memf", resource: sys_memf.binding },
+        { key: "system-reproductive-female.m64", resource: sys_m64 }
+    ]
+};
